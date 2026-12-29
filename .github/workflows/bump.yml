@@ -1,0 +1,79 @@
+# Take a new release of MeshTerm into the formula, with no person in the loop.
+#
+# Each day, and each time that somebody starts it by hand, this workflow asks GitHub for
+# the newest release of MeshTerm. If the formula has an older one, the workflow writes the
+# new release into the formula, installs it on a Mac and on Linux, runs its test, and only
+# then commits it. A release that does not install never reaches `main`.
+name: Bump
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: look for a new release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+      changed: ${{ steps.bump.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: bump
+        run: |
+          tag=$(./bump.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "the formula already has $tag"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "the formula does not have $tag yet"
+          fi
+
+  test:
+    name: install ${{ needs.check.outputs.tag }} on ${{ matrix.os }}
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Write the release into the formula of this runner
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          "$(brew --repository jpmartineau/meshterm)/bump.sh" "$TAG"
+
+      - run: brew install --verbose jpmartineau/meshterm/meshterm
+
+      - run: brew test jpmartineau/meshterm/meshterm
+
+  commit:
+    name: commit ${{ needs.check.outputs.tag }}
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          ./bump.sh "$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "MeshTerm ${TAG#v}"
+          git push

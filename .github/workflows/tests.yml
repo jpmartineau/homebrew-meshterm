@@ -1,0 +1,45 @@
+# Install the formula on each system that Homebrew supports, and run its test.
+#
+# The formula downloads the source of a MeshTerm release and the libraries that it uses,
+# so this is the only proof that `brew install` works for a person on that system.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # An Apple Silicon Mac, an Intel Mac, and Linux.
+        os: [macos-latest, macos-15-intel, ubuntu-latest]
+    steps:
+      # In the repository of a tap, this action also makes the commit under test the tap
+      # `jpmartineau/meshterm`. Thus no checkout step is necessary.
+      - uses: Homebrew/actions/setup-homebrew@main
+
+      # This is the command of the README, word for word, and it comes first on purpose.
+      # Homebrew does not load a formula from a repository that the user did not trust.
+      # The full name in the command is what trusts this one formula.
+      - run: brew install --verbose jpmartineau/meshterm/meshterm
+
+      - run: brew test jpmartineau/meshterm/meshterm
+
+      # The two checks below load the formula with no install command, so they need the
+      # trust in the tap itself.
+      - run: brew trust jpmartineau/meshterm
+
+      - run: brew audit --strict jpmartineau/meshterm/meshterm
+
+      # The style check reads the formula, the shell script, and these workflows.
+      - run: brew style jpmartineau/meshterm
