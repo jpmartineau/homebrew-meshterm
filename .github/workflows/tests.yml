@@ -26,12 +26,16 @@ jobs:
         os: [macos-latest, macos-15, ubuntu-latest]
     steps:
       # In the repository of a tap, this action also makes the commit under test the tap
-      # `jpmartineau/meshterm`. Thus no checkout step is necessary.
+      # `jpmartineau/meshterm`, and it trusts that tap. Thus no checkout step is necessary.
       - uses: Homebrew/actions/setup-homebrew@main
 
-      # This is the command of the README, word for word, and it comes first on purpose.
-      # Homebrew does not load a formula from a repository that the user did not trust.
-      # The full name in the command is what trusts this one formula.
+      # Homebrew does not load a formula from a repository that the user did not trust,
+      # and a new user trusts nothing. Remove the trust, so that the runner is in the state
+      # of that user.
+      - run: brew untrust jpmartineau/meshterm
+
+      # This is the command of the README, word for word. The full name in the command
+      # is what trusts this one formula.
       - run: brew install --verbose jpmartineau/meshterm/meshterm
 
       - run: brew test jpmartineau/meshterm/meshterm

@@ -1,8 +1,8 @@
 # MeshTerm for Homebrew
 
 [MeshTerm](https://meshterm.net) is a full-featured TUI MeshCore client for your terminal.
-This repository lets you install it with [Homebrew](https://brew.sh), on a Mac (Apple
-Silicon or Intel) and on Linux.
+This repository lets you install it with [Homebrew](https://brew.sh), on a Mac with Apple
+silicon and on Linux.
 
 ## Install
 
@@ -27,6 +27,17 @@ On a Mac, the terminal needs permission for Bluetooth, if your radio connects by
 Bluetooth. The guide
 [When a companion does not connect](https://github.com/jpmartineau/MeshTerm/blob/main/docs/guide/connecting.md)
 has the steps for each system.
+
+## Intel Macs
+
+On an Intel Mac, use the
+[download for Intel Macs](https://github.com/jpmartineau/MeshTerm#macos-download-it-with-curl)
+instead. It is one file, and it is ready in seconds.
+
+Homebrew stopped its ready-made packages for Intel Macs in September 2026. So on an Intel
+Mac, Homebrew must build Python and eight other packages from their source before it can
+install MeshTerm. That takes more than 30 minutes, it needs the Xcode Command Line Tools,
+and this repository does not test it.
 
 ## Update
 
