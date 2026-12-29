@@ -21,8 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # An Apple Silicon Mac, an Intel Mac, and Linux.
-        os: [macos-latest, macos-15-intel, ubuntu-latest]
+        # An Apple Silicon Mac on the newest macOS that GitHub has, one on macOS 15, and
+        # Linux.
+        os: [macos-latest, macos-15, ubuntu-latest]
     steps:
       # In the repository of a tap, this action also makes the commit under test the tap
       # `jpmartineau/meshterm`. Thus no checkout step is necessary.
