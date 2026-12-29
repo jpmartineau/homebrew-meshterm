@@ -60,7 +60,8 @@ jobs:
       - run: brew test jpmartineau/meshterm/meshterm
 
   commit:
-    name: commit ${{ needs.check.outputs.tag }}
+    # No tag in this name: GitHub shows the name of a skipped job with no value in it.
+    name: commit the new release
     needs: [check, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
