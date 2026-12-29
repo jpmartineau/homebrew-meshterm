@@ -14,39 +14,6 @@ set -euo pipefail
 repo="https://github.com/jpmartineau/MeshTerm"
 formula="$(dirname "$0")/Formula/meshterm.rb"
 
-# Is version $1 newer than version $2? Each is three numbers with dots between them.
-newer()
-{
-  local -a a b
-  local i
-  IFS=. read -r -a a <<<"$1"
-  IFS=. read -r -a b <<<"$2"
-  for i in 0 1 2
-  do
-    if [[ "${a[i]:-0}" -gt "${b[i]:-0}" ]]
-    then
-      return 0
-    fi
-    if [[ "${a[i]:-0}" -lt "${b[i]:-0}" ]]
-    then
-      return 1
-    fi
-  done
-  return 1
-}
-
-# Print the SHA-256 checksum of file $1. macOS has `shasum`, and a small Linux system
-# can have only `sha256sum`.
-checksum()
-{
-  if command -v sha256sum >/dev/null 2>&1
-  then
-    sha256sum "$1" | cut -d' ' -f1
-  else
-    shasum -a 256 "$1" | cut -d' ' -f1
-  fi
-}
-
 tag="${1:-}"
 if [[ -z "${tag}" ]]
 then
@@ -55,7 +22,25 @@ then
   latest="$(curl -fsSL -o /dev/null -w '%{url_effective}' "${repo}/releases/latest")"
   tag="${latest##*/}"
   current="$(sed -nE 's|^  url ".*/tags/v([0-9.]+)\.tar\.gz"$|\1|p' "${formula}")"
-  if ! newer "${tag#v}" "${current}"
+
+  # Is the newest release newer than the release in the formula? A version is three
+  # numbers with dots between them. The first number that differs gives the answer.
+  IFS=. read -r -a new <<<"${tag#v}"
+  IFS=. read -r -a old <<<"${current}"
+  is_newer=""
+  for i in 0 1 2
+  do
+    if [[ "${new[i]:-0}" -gt "${old[i]:-0}" ]]
+    then
+      is_newer="yes"
+      break
+    fi
+    if [[ "${new[i]:-0}" -lt "${old[i]:-0}" ]]
+    then
+      break
+    fi
+  done
+  if [[ -z "${is_newer}" ]]
   then
     echo "v${current}"
     exit 0
@@ -73,7 +58,14 @@ url="${repo}/archive/refs/tags/${tag}.tar.gz"
 archive="$(mktemp)"
 trap 'rm -f "${archive}"' EXIT
 curl -fsSL -o "${archive}" "${url}"
-sha="$(checksum "${archive}")"
+
+# macOS has `shasum`, and a small Linux system can have only `sha256sum`.
+if command -v sha256sum >/dev/null 2>&1
+then
+  sha="$(sha256sum "${archive}" | cut -d' ' -f1)"
+else
+  sha="$(shasum -a 256 "${archive}" | cut -d' ' -f1)"
+fi
 if [[ "${#sha}" -ne 64 ]]
 then
   echo "bump.sh: no checksum for ${url}" >&2
